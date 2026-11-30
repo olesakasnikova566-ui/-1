@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Светлячок — игра о ПДД и светоотражателях</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: linear-gradient(145deg, #0b1a2e 0%, #1a2f4e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .game-container {
+            max-width: 1100px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+            border-radius: 64px 64px 48px 48px;
+            padding: 24px 28px 36px;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.6), 0 0 0 2px #ffd96633 inset;
+            border: 2px solid #ffd966;
+        }
+
+        /* Заголовок */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .title {
+            font-size: 2.4rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #ffd966;
+            text-shadow: 0 0 15px #ffb347, 0 0 30px #ff8c00, 4px 4px 0 #1e2a3a;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .title span {
+            font-size: 2.8rem;
+            filter: drop-shadow(0 0 10px #fff9b0);
+        }
+
+        .score-box {
+            background: #1e2a3a;
+            padding: 12px 28px;
+            border-radius: 60px;
+            border: 2px solid #ffd966;
+            color: #ffd966;
+            font-weight: bold;
+            font-size: 1.8rem;
+            box-shadow: 0 0 20px #ffd96655;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .score-box span {
+            font-size: 2.2rem;
+            color: #fff3b0;
+            text-shadow: 0 0 10px #ffaa00;
+        }
+
+        /* Табы */
+        .tabs {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .tab-btn {
+            background: #243b55;
+            border: none;
+            padding: 16px 28px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #b0c4de;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 6px 0 #0f1a28;
+            border: 2px solid transparent;
+        }
+
+        .tab-btn:hover {
+            background: #2e4d6e;
+            color: #ffd966;
+            transform: translateY(-2px);
+        }
+
+        .tab-btn.active {
+            background: #ffd966;
+            color: #1e2a3a;
+            box-shadow: 0 6px 0 #b38f2e;
+            border-color: #fff9b0;
+        }
+
+        .tab-btn i {
+            font-size: 1.8rem;
+            line-height: 1;
+        }
+
+        /* Панели */
+        .panel {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Викторина */
+        .quiz-question {
+            background: #142433;
+            border-radius: 32px;
+            padding: 28px;
+            margin-bottom: 28px;
+            border-left: 12px solid #ffd966;
+            font-size: 1.7rem;
+            color: #f0f6ff;
+            text-align: center;
+            box-shadow: 0 10px 20px #00000033;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .quiz-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        .quiz-option {
+            background: #1e2e44;
+            padding: 22px 16px;
+            border-radius: 28px;
+            font-size: 1.3rem;
+            color: #d4e6ff;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border: 2px solid #3f5e7a;
+            font-weight: 600;
+            box-shadow: 0 6px 0 #0f1722;
+        }
+
+        .quiz-option:hover:not(.disabled) {
+            background: #2e4662;
+            border-color: #ffd966;
+            transform: scale(1.02);
+        }
+
+        .quiz-option.correct {
+            background: #1e7a3c;
+            border-color: #b3ffb3;
+            color: white;
+            box-shadow: 0 0 25px #4caf50;
+            transform: scale(1.02);
+        }
+
+        .quiz-option.wrong {
+            background: #8a2a2a;
+            border-color: #ff8080;
+            color: #ffcccc;
+            animation: shake 0.4s;
+        }
+
+        .quiz-option.disabled {
+            cursor: default;
+            opacity: 0.8;
+        }
+
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .quiz-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .next-btn, .reset-btn {
+            background: #ffd966;
+            border: none;
+            padding: 18px 40px;
+            border-radius: 60px;
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #1e2a3a;
+            cursor: pointer;
+            transition: 0.1s;
+            box-shadow: 0 8px 0 #b38f2e;
+            border: 2px solid #fff9b0;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .next-btn:active, .reset-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #b38f2e;
+        }
+
+        .next-btn:disabled, .reset-btn:disabled {
+            opacity: 0.4;
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #b38f2e;
+            pointer-events: none;
+        }
+
+        .progress-text {
+            font-size: 1.3rem;
+            color: #9fb8d9;
+            font-weight: 600;
+        }
+
+        /* Мемори */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            max-width: 700px;
+            margin: 0 auto 24px;
+        }
+
+        .memory-card {
+            aspect-ratio: 1/1;
+            background: #2f4b6b;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            cursor: pointer;
+            border: 4px solid #ffd966;
+            box-shadow: 0 10px 0 #0f1a28;
+            transition: 0.15s;
+            transform: scale(1);
+        }
+
+        .memory-card.flipped, .memory-card.matched {
+            background: #fef9e7;
+            border-color: #ffb347;
+            color: #1e2a3a;
+            box-shadow: 0 0 20px #ffd966aa;
+        }
+
+        .memory-card.matched {
+            background: #b3e5b3;
+            border-color: #2e7d32;
+            cursor: default;
+        }
+
+        .memory-card:active:not(.matched) {
+            transform: scale(0.96);
+        }
+
+        .memory-footer {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        /* Третий блок — «Поймай светоотражатель» */
+        .catch-area {
+            background: #0e1a28;
+            border-radius: 40px;
+            padding: 20px;
+            border: 4px dashed #ffd966;
+            margin-bottom: 16px;
+            position: relative;
+            min-height: 380px;
+            overflow: hidden;
+            box-shadow: inset 0 0 60px #00000088;
+        }
+
+        .catch-field {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            width: 100%;
+            height: 100%;
+            min-height: 340px;
+            position: relative;
+        }
+
+        .catch-cell {
+            background: #1e2f40;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            cursor: pointer;
+            transition: 0.1s;
+            border: 2px solid #2e4d6e;
+            box-shadow: 0 6px 0 #0b131f;
+            aspect-ratio: 1/1;
+        }
+
+        .catch-cell.glow {
+            background: #ffd966;
+            border-color: #fff9b0;
+            box-shadow: 0 0 30px #ffd966, 0 6px 0 #b38f2e;
+            animation: pulse 0.8s infinite alternate;
+        }
+
+        .catch-cell:active {
+            transform: scale(0.94);
+            box-shadow: 0 2px 0 #0b131f;
+        }
+
+        .catch-cell.clicked {
+            background: #3b6e3b;
+            border-color: #a5d6a5;
+            box-shadow: 0 0 25px #a5d6a5;
+        }
+
+        @keyframes pulse {
+            from { box-shadow: 0 0 15px #ffd966, 0 6px 0 #b38f2e; }
+            to { box-shadow: 0 0 40px #fff9b0, 0 6px 0 #b38f2e; }
+        }
+
+        .catch-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #142433;
+            padding: 14px 28px;
+            border-radius: 60px;
+            margin-bottom: 16px;
+            font-size: 1.4rem;
+            color: #ffd966;
+            font-weight: 700;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .catch-timer {
+            background: #2a3f58;
+            padding: 8px 30px;
+            border-radius: 40px;
+            letter-spacing: 2px;
+        }
+
+        /* Сообщения */
+        .message {
+            text-align: center;
+            font-size: 1.5rem;
+            color: #ffd966;
+            min-height: 3rem;
+            margin-top: 18px;
+            font-weight: 600;
+            text-shadow: 0 0 10px #ffb347;
+        }
+
+        .win-message {
+            color: #b3ffb3;
+            text-shadow: 0 0 15px #2e7d32;
+        }
+
+        /* Адаптив */
+        @media (max-width: 650px) {
+            .game-container { padding: 16px; }
+            .title { font-size: 1.8rem; }
+            .quiz-options { grid-template-columns: 1fr; }
+            .memory-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+            .memory-card { font-size: 2.2rem; border-radius: 16px; }
+            .catch-field { gap: 8px; }
+            .catch-cell { font-size: 2rem; border-radius: 16px; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="header">
+        <div class="title">
+            <span>✨</span> Светлячок <span>✨</span>
+        </div>
+        <div class="score-box">
+            ⭐ <span id="scoreDisplay">0</span>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="quiz"><i>📋</i> Викторина</button>
+        <button class="tab-btn" data-tab="memory"><i>🧠</i> Мемори</button>
+        <button class="tab-btn" data-tab="catch"><i>💡</i> Поймай свет</button>
+    </div>
+
+    <!-- ВИКТОРИНА -->
+    <div id="quizPanel" class="panel active">
+        <div class="quiz-question" id="quizQuestion">Загрузка вопроса...</div>
+        <div class="quiz-options" id="quizOptions"></div>
+        <div class="quiz-footer">
+            <div class="progress-text" id="quizProgress">Вопрос 1 из 6</div>
+            <button class="next-btn" id="nextQuizBtn" disabled>➡️ Дальше</button>
+        </div>
+        <div class="message" id="quizMessage"></div>
+    </div>
+
+    <!-- МЕМОРИ -->
+    <div id="memoryPanel" class="panel">
+        <div class="memory-grid" id="memoryGrid"></div>
+        <div class="memory-footer">
+            <button class="reset-btn" id="resetMemoryBtn">🔄 Заново</button>
+            <div class="message" id="memoryMessage" style="margin:0;"></div>
+        </div>
+    </div>
+
+    <!-- ПОЙМАЙ СВЕТООТРАЖАТЕЛЬ -->
+    <div id="catchPanel" class="panel">
+        <div class="catch-info">
+            <div>💡 Поймай светоотражатель</div>
+            <div class="catch-timer" id="catchTimer">⏳ 20 сек</div>
+            <div>Поймано: <span id="catchCount">0</span></div>
+        </div>
+        <div class="catch-area">
+            <div class="catch-field" id="catchField"></div>
+        </div>
+        <button class="reset-btn" id="resetCatchBtn" style="margin-top:8px;">🔄 Начать заново</button>
+        <div class="message" id="catchMessage"></div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- ОБЩИЕ ПЕРЕМЕННЫЕ ----------
+        let totalScore = 0;
+        const scoreDisplay = document.getElementById('scoreDisplay');
+
+        function addScore(points) {
+            totalScore += points;
+            scoreDisplay.textContent = totalScore;
+        }
+
+        function resetScore() {
+            totalScore = 0;
+            scoreDisplay.textContent = '0';
+        }
+
+        // ---------- ПЕРЕКЛЮЧЕНИЕ ТАБОВ ----------
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const panels = {
+            quiz: document.getElementById('quizPanel'),
+            memory: document.getElementById('memoryPanel'),
+            catch: document.getElementById('catchPanel')
+        };
+
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+                tabBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                Object.values(panels).forEach(p => p.classList.remove('active'));
+                panels[tab].classList.add('active');
+                // При переключении на мемори — сброс не нужен, но можно проверить состояние
+                if (tab === 'memory' && memoryState.cards.length === 0) initMemory();
+                if (tab === 'catch' && !catchState.timerId) resetCatchGame();
+            });
+        });
+
+        // ================= ВИКТОРИНА =================
+        const quizData = [
+            {
+                question: 'Где нужно переходить дорогу?',
+                options: ['В любом месте', 'По пешеходному переходу', 'Там, где нет машин', 'На красный свет'],
+                correct: 1
+            },
+            {
+                question: 'Что означает жёлтый сигнал светофора?',
+                options: ['Можно идти', 'Приготовиться', 'Стоять', 'Бежать быстрее'],
+                correct: 1
+            },
+            {
+                question: 'Зачем нужны светоотражатели?',
+                options: ['Для красоты', 'Чтобы водитель увидел тебя в темноте', 'Чтобы было теплее', 'Вместо игрушки'],
+                correct: 1
+            },
+            {
+                question: 'Какой сигнал светофора запрещает движение?',
+                options: ['Красный', 'Зелёный', 'Жёлтый', 'Синий'],
+                correct: 0
+            },
+            {
+                question: 'Где можно играть в мяч?',
+                options: ['На проезжей части', 'На тротуаре', 'На детской площадке', 'На пешеходном переходе'],
+                correct: 2
+            },
+            {
+                question: 'Что нужно сделать перед переходом дороги?',
+                options: ['Помолиться', 'Посмотреть по сторонам', 'Закрыть глаза', 'Побежать'],
+                correct: 1
+            }
+        ];
+
+        let quizIndex = 0;
+        let quizAnswered = false;
+        let quizScore = 0;
+
+        const quizQuestionEl = document.getElementById('quizQuestion');
+        const quizOptionsEl = document.getElementById('quizOptions');
+        const quizProgressEl = document.getElementById('quizProgress');
+        const nextQuizBtn = document.getElementById('nextQuizBtn');
+        const quizMessageEl = document.getElementById('quizMessage');
+
+        function renderQuiz() {
+            quizAnswered = false;
+            nextQuizBtn.disabled = true;
+            const q = quizData[quizIndex];
+            quizQuestionEl.textContent = q.question;
+            quizProgressEl.textContent = `Вопрос ${quizIndex + 1} из ${quizData.length}`;
+            quizMessageEl.textContent = '';
+
+            quizOptionsEl.innerHTML = '';
+            q.options.forEach((opt, i) => {
+                const div = document.createElement('div');
+                div.className = 'quiz-option';
+                div.textContent = opt;
+                div.dataset.index = i;
+                div.addEventListener('click', () => handleQuizAnswer(i, div));
+                quizOptionsEl.appendChild(div);
+            });
+
+            // Если вопросы закончились
+            if (quizIndex >= quizData.length) {
+                quizQuestionEl.textContent = '🎉 Молодец! Ты прошёл викторину!';
+                quizOptionsEl.innerHTML = '';
+                nextQuizBtn.disabled = true;
+                quizMessageEl.textContent = `Правильных ответов: ${quizScore} из ${quizData.length}. Ты получаешь ${quizScore * 10} очков!`;
+                return;
+            }
+        }
+
+        function handleQuizAnswer(selectedIdx, optionEl) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const q = quizData[quizIndex];
+            const allOptions = document.querySelectorAll('.quiz-option');
+            allOptions.forEach(opt => opt.classList.add('disabled'));
+
+            const isCorrect = selectedIdx === q.correct;
+            if (isCorrect) {
+                optionEl.classList.add('correct');
+                quizScore++;
+                addScore(10);
+                quizMessageEl.textContent = '✅ Правильно! +10 очков';
+            } else {
+                optionEl.classList.add('wrong');
+                // Подсветить правильный
+                allOptions[q.correct].classList.add('correct');
+                quizMessageEl.textContent = '❌ Неправильно. Запомни правильный ответ!';
+            }
+
+            nextQuizBtn.disabled = false;
+
+            if (quizIndex === quizData.length - 1) {
+                nextQuizBtn.textContent = '🏁 Результат';
+            } else {
+                nextQuizBtn.textContent = '➡️ Дальше';
+            }
+        }
+
+        nextQuizBtn.addEventListener('click', () => {
+            if (quizIndex < quizData.length - 1) {
+                quizIndex++;
+                renderQuiz();
+            } else {
+                // Завершение
+                quizIndex = quizData.length;
+                quizQuestionEl.textContent = '🎉 Поздравляем! Викторина пройдена!';
+                quizOptionsEl.innerHTML = '';
+                quizProgressEl.textContent = `Правильных ответов: ${quizScore} из ${quizData.length}`;
+                quizMessageEl.textContent = `Ты получаешь ${quizScore * 10} очков!`;
+                nextQuizBtn.disabled = true;
+                // Сброс на всякий случай
+                quizIndex = quizData.length;
+            }
+        });
+
+        // Сброс викторины при повторном входе? Не требуется, но можно кнопку
+        // Для простоты — викторина не сбрасывается, но можно добавить кнопку перезапуска
+        // (не обязательно)
+
+        // ================= МЕМОРИ =================
+        const memoryGrid = document.getElementById('memoryGrid');
+        const memoryMessage = document.getElementById('memoryMessage');
+        const resetMemoryBtn = document.getElementById('resetMemoryBtn');
+
+        const memoryEmojis = ['🚸', '🦺', '🚦', '🛑', '🔦', '🚧', '🚸', '🦺', '🚦', '🛑', '🔦', '🚧']; // 12 карточек = 6 пар
+        let memoryState = {
+            cards: [],
+            flipped: [],
+            matchedPairs: 0,
+            lock: false
+        };
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function initMemory() {
+            memoryState.cards = shuffleArray([...memoryEmojis]);
+            memoryState.flipped = [];
+            memoryState.matchedPairs = 0;
+            memoryState.lock = false;
+            memoryMessage.textContent = '';
+            renderMemory();
+        }
+
+        function renderMemory() {
+            memoryGrid.innerHTML = '';
+            memoryState.cards.forEach((emoji, idx) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card';
+                card.dataset.index = idx;
+                card.textContent = ''; // рубашка
+                card.addEventListener('click', () => flipCard(idx, card));
+                memoryGrid.appendChild(card);
+            });
+        }
+
+        function flipCard(index, cardEl) {
+            if (memoryState.lock) return;
+            if (cardEl.classList.contains('matched') || cardEl.classList.contains('flipped')) return;
+
+            // Открываем
+            const emoji = memoryState.cards[index];
+            cardEl.textContent = emoji;
+            cardEl.classList.add('flipped');
+            memoryState.flipped.push({ index, element: cardEl });
+
+            if (memoryState.flipped.length === 2) {
+                memoryState.lock = true;
+                const [first, second] = memoryState.flipped;
+                const firstEmoji = memoryState.cards[first.index];
+                const secondEmoji = memoryState.cards[second.index];
+
+                if (firstEmoji === secondEmoji) {
+                    // Совпадение
+                    first.element.classList.add('matched');
+                    second.element.classList.add('matched');
+                    first.element.classList.remove('flipped');
+                    second.element.classList.remove('flipped');
+                    memoryState.matchedPairs++;
+                    addScore(5);
+                    memoryMessage.textContent = '✅ Пара! +5 очков';
+
+                    if (memoryState.matchedPairs === memoryEmojis.length / 2) {
+                        memoryMessage.textContent = '🎉 Все пары найдены! Молодец! +20 очков бонус';
+                        addScore(20);
+                    }
+
+                    memoryState.flipped = [];
+                    memoryState.lock = false;
+                } else {
+                    // Не совпали — закрываем через 700 мс
+                    setTimeout(() => {
+                        first.element.textContent = '';
+                        first.element.classList.remove('flipped');
+                        second.element.textContent = '';
+                        second.element.classList.remove('flipped');
+                        memoryState.flipped = [];
+                        memoryState.lock = false;
+                    }, 700);
+                }
+            }
+        }
+
+        resetMemoryBtn.addEventListener('click', () => {
+            initMemory();
+        });
+
+        // Инициализация мемори при загрузке
+        initMemory();
+
+        // ================= ПОЙМАЙ СВЕТООТРАЖАТЕЛЬ =================
+        const catchField = document.getElementById('catchField');
+        const catchTimerEl = document.getElementById('catchTimer');
+        const catchCountEl = document.getElementById('catchCount');
+        const catchMessage = document.getElementById('catchMessage');
+        const resetCatchBtn = document.getElementById('resetCatchBtn');
+
+        const CATCH_TIME = 20; // секунд
+        const CATCH_SIZE = 5; // 5x5 = 25 ячеек
+
+        let catchState = {
+            activeIndex: -1,
+            count: 0,
+            timeLeft: CATCH_TIME,
+            timerId: null,
+            running: false,
+            cells: []
+        };
+
+        function buildCatchField() {
+            catchField.innerHTML = '';
+            catchState.cells = [];
+            for (let i = 0; i < CATCH_SIZE * CATCH_SIZE; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'catch-cell';
+                cell.dataset.index = i;
+                cell.textContent = ''; // пусто
+                cell.addEventListener('click', () => catchClick(i));
+                catchField.appendChild(cell);
+                catchState.cells.push(cell);
+            }
+        }
+
+        function setActiveCell(index) {
+            // Сбросить предыдущий
+            if (catchState.activeIndex >= 0 && catchState.cells[catchState.activeIndex]) {
+                catchState.cells[catchState.activeIndex].classList.remove('glow');
+                catchState.cells[catchState.activeIndex].textContent = '';
+            }
+            catchState.activeIndex = index;
+            if (index >= 0 && catchState.cells[index]) {
+                const cell = catchState.cells[index];
+                cell.classList.add('glow');
+                cell.textContent = '✨'; // светоотражатель
+            }
+        }
+
+        function moveLight() {
+            if (!catchState.running) return;
+            // Случайная ячейка, не совпадающая с текущей
+            let newIndex;
+            do {
+                newIndex = Math.floor(Math.random() * (CATCH_SIZE * CATCH_SIZE));
+            } while (newIndex === catchState.activeIndex && CATCH_SIZE * CATCH_SIZE > 1);
+            setActiveCell(newIndex);
+        }
+
+        function catchClick(index) {
+            if (!catchState.running) return;
+            if (index === catchState.activeIndex) {
+                // Поймал!
+                const cell = catchState.cells[index];
+                cell.classList.remove('glow');
+                cell.textContent = '✅';
+                cell.classList.add('clicked');
+                addScore(5);
+                catchState.count++;
+                catchCountEl.textContent = catchState.count;
+                catchMessage.textContent = '✨ Светоотражатель пойман! +5 очков';
+                // Убрать подсветку и сразу переместить
+                catchState.activeIndex = -1; // сброс
+                // Небольшая задержка, чтобы не было наложения
+                setTimeout(() => {
+                    if (catchState.running) moveLight();
+                }, 80);
+            } else {
+                // Промах — без штрафа, но можно дать подсказку
+                catchMessage.textContent = '❌ Мимо! Ищи светящуюся клетку';
+            }
+        }
+
+        function startCatchGame() {
+            if (catchState.timerId) clearInterval(catchState.timerId);
+            catchState.running = true;
+            catchState.count = 0;
+            catchState.timeLeft = CATCH_TIME;
+            catchCountEl.textContent = '0';
+            catchTimerEl.textContent = `⏳ ${CATCH_TIME} сек`;
+            catchMessage.textContent = 'Ищи светящуюся клетку и нажимай на неё!';
+            // Очистить поле
+            catchState.cells.forEach(cell => {
+                cell.classList.remove('glow', 'clicked');
+                cell.textContent = '';
+            });
+            setActiveCell(-1);
+            moveLight();
+
+            catchState.timerId = setInterval(() => {
+                catchState.timeLeft--;
+                catchTimerEl.textContent = `⏳ ${catchState.timeLeft} сек`;
+                if (catchState.timeLeft <= 0) {
+                    endCatchGame();
+                } else if (catchState.running) {
+                    // Перемещать огонёк каждые 1.2 сек (или можно в интервале)
+                }
+            }, 1000);
+
+            // Отдельный интервал для перемещения огонька (каждые 1.2 сек)
+            // Чтобы не зависеть от таймера, используем второй интервал, но проще в основном
+            // Переопределим: добавим moveLight каждую секунду с шансом
+            if (catchState.moveInterval) clearInterval(catchState.moveInterval);
+            catchState.moveInterval = setInterval(() => {
+                if (catchState.running && catchState.activeIndex >= 0) {
+                    // С вероятностью 70% перемещаем
+                    if (Math.random() < 0.7) moveLight();
+                } else if (catchState.running && catchState.activeIndex === -1) {
+                    moveLight();
+                }
+            }, 900);
+        }
+
+        function endCatchGame() {
+            if (catchState.timerId) clearInterval(catchState.timerId);
+            if (catchState.moveInterval) clearInterval(catchState.moveInterval);
+            catchState.timerId = null;
+            catchState.moveInterval = null;
+            catchState.running = false;
+            // Сбросить подсветку
+            if (catchState.activeIndex >= 0 && catchState.cells[catchState.activeIndex]) {
+                catchState.cells[catchState.activeIndex].classList.remove('glow');
+                catchState.cells[catchState.activeIndex].textContent = '';
+            }
+            catchState.activeIndex = -1;
+            catchMessage.textContent = `⏰ Время вышло! Ты поймал ${catchState.count} светоотражателей. +${catchState.count * 5} очков!`;
+            // Очки уже начислены за каждого
+        }
+
+        function resetCatchGame() {
+            if (catchState.timerId) clearInterval(catchState.timerId);
+            if (catchState.moveInterval) clearInterval(catchState.moveInterval);
+            catchState.timerId = null;
+            catchState.moveInterval = null;
+            catchState.running = false;
+            catchState.count = 0;
+            catchState.timeLeft = CATCH_TIME;
+            catchCountEl.textContent = '0';
+            catchTimerEl.textContent = `⏳ ${CATCH_TIME} сек`;
+            catchMessage.textContent = '';
+            // Очистить поле
+            catchState.cells.forEach(cell => {
+                cell.classList.remove('glow', 'clicked');
+                cell.textContent = '';
+            });
+            setActiveCell(-1);
+            startCatchGame(); // сразу запускаем
+        }
+
+        resetCatchBtn.addEventListener('click', resetCatchGame);
+
+        // Инициализация поля
+        buildCatchField();
+        // Автоматически не запускаем, но при переключении на вкладку catch запустим
+        // При первом переключении запустится. Но если пользователь сразу нажмёт на вкладку — сработает
+        // Добавим запуск при переключении:
+        const originalTabHandler = tabBtns.forEach; // не надо, просто добавим в обработчик переключения
+
+        // Модифицируем обработчик табов, чтобы запускать игру при переходе на catch
+        // (уже есть в обработчике, но там проверка !catchState.timerId — не совсем верно)
+        // Переопределим:
+        // (уже есть, но заменим на более точный)
+
+        // Перезапишем обработчик табов (удалим старый? Нет, добавим дополнительный)
+        // Проще: добавим ещё один обработчик, который будет стартовать игру при активной вкладке catch
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.dataset.tab === 'catch') {
+                    // Небольшая задержка, чтобы панель отобразилась
+                    setTimeout(() => {
+                        if (!catchState.running) {
+                            resetCatchGame(); // запускает заново
+                        }
+                    }, 50);
+                }
+            });
+        });
+
+        // А также запустим при загрузке, если активна вкладка catch (но она не активна)
+        // Для подстраховки — при клике на reset всё работает
+
+        // Начальная инициализация викторины
+        renderQuiz();
+
+        // Сброс общего счёта (можно добавить кнопку, но не требуется)
+        // Для удобства — сброс счёта при перезагрузке страницы
+
+        // Сделаем так, чтобы счёт не сбрасывался при переключении вкладок
+        // Всё ок
+
+    })();
+</script>
+</body>
+</html>
